@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MaFy-plugg</title>
+<style>
+  :root { color-scheme: light dark; --linje: #8886; --bla: #1954a6; }
+  body { font: 1.05rem/1.6 system-ui, sans-serif; max-width: 36rem; margin: 0 auto; padding: 1.5rem; }
+  h1 { border-bottom: 4px solid var(--bla); }
+  label { display: block; margin: .8rem 0 .2rem; }
+  input, select, button { font: inherit; padding: .5rem; width: 100%; box-sizing: border-box; }
+  button { margin-top: 1rem; background: var(--bla); color: white; border: 0; cursor: pointer; }
+  #resultat { margin-top: 1.5rem; }
+  summary { cursor: pointer; padding: .5rem 0; border-top: 1px solid var(--linje); }
+</style>
+</head>
+<body>
+<h1>MaFy-plugg</h1>
+
+<form id="sok">
+  <label for="ar">Årtal</label>
+  <input id="ar" type="number" required>
+  <label for="amne">Ämne</label>
+  <select id="amne">
+    <option value="matte">Matematik</option>
+    <option value="fysik">Fysik</option>
+  </select>
+  <label for="nr">Frågenummer</label>
+  <input id="nr" type="number" min="1" required>
+  <button>Visa svar och lösning</button>
+</form>
+
+<div id="resultat" aria-live="polite"></div>
+
+<h2>Vanligaste områdena</h2>
+<ol id="statistik"></ol>
+
+<script src="data.js"></script>
+<script>
+const resultat = document.getElementById("resultat");
+
+function lagg(foralder, tagg, text) {
+  const el = document.createElement(tagg);
+  el.textContent = text;
+  foralder.appendChild(el);
+  return el;
+}
+
+document.getElementById("sok").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const ar = Number(document.getElementById("ar").value);
+  const amne = document.getElementById("amne").value;
+  const nr = Number(document.getElementById("nr").value);
+  const f = FRAGOR.find(q => q.ar === ar && q.amne === amne && q.nr === nr);
+  resultat.textContent = "";
+  if (!f) {
+    lagg(resultat, "p", "Den frågan finns inte inlagd än. Lägg till den i data.js.");
+    return;
+  }
+  lagg(resultat, "h2", "Fråga " + f.nr + " (" + f.omrade + ")");
+  const svar = lagg(resultat, "details", "");
+  lagg(svar, "summary", "Visa svar");
+  lagg(svar, "p", f.svar);
+  const losning = lagg(resultat, "details", "");
+  lagg(losning, "summary", "Visa lösning steg för steg");
+  const lista = lagg(losning, "ol", "");
+  f.steg.forEach(s => lagg(lista, "li", s));
+});
+
+const antal = {};
+FRAGOR.forEach(f => antal[f.omrade] = (antal[f.omrade] || 0) + 1);
+Object.entries(antal)
+  .sort((a, b) => b[1] - a[1])
+  .forEach(([omrade, n]) =>
+    lagg(document.getElementById("statistik"), "li", omrade + ": " + n + " st"));
+</script>
+</body>
+</html>
